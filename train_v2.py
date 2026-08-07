@@ -212,7 +212,7 @@ def train():
 
     print("\n載入靜態數據...")
     static_files_sequences = find_static_data(static_dir)
-    print(f"靜態數據序列數: {len(static_files_sequences)}")
+   
     max_files_sequences = find_max_data(train_data_dir)
     
     # 準備scaler
@@ -226,7 +226,7 @@ def train():
             f"(raw 範圍: [0, {raw_max:.2f}], log1p 範圍: [0, {dynamic_scaler.data_max_[0]:.2f}])"
         )
     if static_scalers is not None:
-        print(f"✅ 靜態特徵 scaler 已建立:")
+        print(f"✅ 靜態特徵 scaler 已建立(clusetr map 無需scale):")
         for idx, name in enumerate(static_files_sequences):
             print(f" - {os.path.basename(name)} (範圍: [0, {static_scalers[idx].data_max_[0]:.2f}])")
     
@@ -245,7 +245,7 @@ def train():
         diff=True,
     )
     static_dataset = get_static_tensor(CONFIG, static_files_sequences, static_scalers)
-
+    print(f"靜態特徵數: {static_dataset.shape[0]}")
     # 創建 DataLoader
     train_loader = DataLoader(
         train_dataset,

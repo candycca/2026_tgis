@@ -7,16 +7,7 @@ import torch.nn.functional as F
 from torch.utils.data import Dataset
 from sklearn.preprocessing import MinMaxScaler
 from utils import find_typhoon_data, find_max_data, find_static_data
-
-try:
-    import rasterio
-except ImportError:
-    rasterio = None
-
-try:
-    import tifffile
-except ImportError:
-    tifffile = None
+import rasterio
 
 """
 這裡專注於資料的讀取、預處理（Masking）以及隨機擾動（Stochastic Perturbation）。
@@ -438,8 +429,11 @@ if __name__ == "__main__":
     print("\n[6] 測試讀取靜態資料...")
    
     for idx in range(len(static_dataset)):
-        try:    
-            name = os.path.basename(static_files_sequences[idx])
+        try:
+            if idx < len(static_files_sequences):
+                name = os.path.basename(static_files_sequences[idx])
+            else:
+                name = f"flood_cluster.npy"
             static_data = static_dataset[idx]
             print(f"✅ {name} 靜態特徵維度: {static_data.shape}")
             print(f"   - 範圍: [{static_data.min():.2f}, {static_data.max():.2f}]")
@@ -514,7 +508,7 @@ if __name__ == "__main__":
     
     flood_colors = ['#FFFFFF', '#FFE6E6', '#FFAAAA', '#FF6666', '#FF0000', '#AA0000']
     flood_cmap = LinearSegmentedColormap.from_list('flood', flood_colors)
-    
+    '''
     # === 圖 1: 完整時間序列 (9 個降雨 + 3 個淹水) ===
     fig, axes = plt.subplots(3, 4, figsize=(16, 12))
     fig.suptitle(f'Dataset Sample {sample_idx}: 時間序列視覺化', fontsize=16, fontweight='bold')
@@ -561,8 +555,8 @@ if __name__ == "__main__":
     print(f"   ✅ 儲存: {fig_path}")
     plt.close()
 
-
  # === 圖 2: 雨量正規化後完整時間序列 (9 個降雨 + 3 個淹水) ===
+    
     fig, axes = plt.subplots(3, 4, figsize=(16, 12))
     fig.suptitle(f'Dataset Sample {sample_idx}: 時間序列視覺化', fontsize=16, fontweight='bold')
     # 前 9 個降雨 (取前 8 個顯示)
@@ -657,7 +651,7 @@ if __name__ == "__main__":
     plt.savefig(fig_path, dpi=150, bbox_inches='tight')
     print(f"   ✅ 儲存: {fig_path}")
     plt.close()
-    
+    '''
     # === 圖 4: 遮罩視覺化（增量 vs 累積） ===
     fig, axes = plt.subplots(2, 3, figsize=(15, 10))
     fig.suptitle('淹水增量 vs 累積深度 + 有效區域遮罩', fontsize=16, fontweight='bold')
@@ -718,7 +712,7 @@ if __name__ == "__main__":
     plt.savefig(fig_path, dpi=150, bbox_inches='tight')
     print(f"   ✅ 儲存: {fig_path}")
     plt.close()
-    
+    '''
     # === 圖 5: 統計分析 ===
     fig, axes = plt.subplots(2, 2, figsize=(12, 10))
     fig.suptitle('Dataset 統計分析', fontsize=16, fontweight='bold')
@@ -782,22 +776,26 @@ if __name__ == "__main__":
     print("   - perturbation_diff.png: 擾動差異熱圖")
     print("   - flood_with_mask.png: 淹水增量 vs 累積深度 (上下對比)")
     print("   - statistics.png: 統計分析 (含增量分布)")
-    
+    ''' 
 
     # === 圖 6: 靜態特徵可視化 ===
     static_vis_dir = 'visualizations/dataset_test'
     os.makedirs(static_vis_dir, exist_ok=True)
 
-    num_static_features = len(static_files_sequences)
+    num_static_features = len(static_dataset)
     ncols = 2
     nrows = int(np.ceil(num_static_features / ncols))
     fig, axes = plt.subplots(nrows, ncols, figsize=(7 * ncols, 6 * nrows))
     axes = np.atleast_1d(axes).reshape(-1)
     fig.suptitle('Static Features Visualization', fontsize=16, fontweight='bold')
-
-    for idx, path in enumerate(static_files_sequences):
+    
+    for idx in range(len(static_dataset)):
         ax = axes[idx]
-        feature_name = os.path.basename(path)
+        if idx < len(static_files_sequences):
+            feature_name = os.path.basename(static_files_sequences[idx])
+        else:
+            feature_name = f"flood_cluster.npy"
+        static_data = static_dataset[idx]
         feature_data = static_dataset[idx].numpy()
         masked_feature = np.ma.masked_where(feature_data == 0, feature_data)
         
@@ -812,5 +810,5 @@ if __name__ == "__main__":
     plt.tight_layout()
     fig_path = os.path.join(static_vis_dir, 'static_features.png')
     plt.savefig(fig_path, dpi=150, bbox_inches='tight')
-    print(f"   ✅ 儲存: {fig_path}")
+    print(f"  ✅ 儲存: {fig_path}")
     plt.close()

@@ -142,7 +142,7 @@ def find_static_data(root_dir):
         return []
 
     static_files = glob.glob(os.path.join(root_dir, '*.tif'))
-    print(f"找到 {len(static_files)} 個靜態特徵檔案。")
+   
     for f in static_files:
         print(f"  {os.path.basename(f)}")
     
