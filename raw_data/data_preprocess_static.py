@@ -9,15 +9,22 @@ import whitebox
 import rasterio
 from rasterio.enums import Resampling
 from cluster_flood import cluster_flood
+from rasterio.warp import calculate_default_transform, reproject
 
 NODATA_THRESHOLD = -999.0
 
 #==================靜態資料處理函式(DEM,Slope,Manning,cluster)==================
 def load_ref_data():
-    ref_parent_dir = sorted([f for f in os.listdir(config.INPUTS_DIR_DYNAMIC)])[0]
-    ref_dir = os.path.join( ref_parent_dir, "flood")  # Use first available flood folder for metadata
-    metadata_path = os.path.join(ref_dir, "metadata.txt")
-    
+    # ref_dir = os.path.join(config.OUTPUT_DIR, "t1", "flood")
+    if len(os.listdir(config.OUTPUT_DIR_TRAIN)) != 0:
+        ref_parent_dir = sorted([f for f in os.listdir(config.OUTPUT_DIR_TRAIN) if f.startswith("t") and os.path.isdir(os.path.join(config.OUTPUT_DIR_TRAIN, f))])[0]
+        ref_dir = os.path.join(config.OUTPUT_DIR_TRAIN,ref_parent_dir, "flood")  # Use first available flood folder for metadata
+        metadata_path = os.path.join(ref_dir, "metadata.txt") 
+    else:
+        ref_parent_dir = sorted([f for f in os.listdir(config.OUTPUT_DIR_VAL) if f.startswith("t") and os.path.isdir(os.path.join(config.OUTPUT_DIR_VAL, f))])[0]
+        ref_dir = os.path.join(config.OUTPUT_DIR_VAL,ref_parent_dir, "flood")  # Use first available flood folder for metadata
+        metadata_path = os.path.join(ref_dir, "metadata.txt")
+   
     # Dynamically find a reference CSV for mask (avoid hardcoding dm1d0000.csv)
     ref_csv = None
     if os.path.exists(ref_dir):
@@ -59,6 +66,7 @@ def load_ref_data():
     ref_data = ref_df.values.astype(np.float32)
     # Mask True where value is NODATA (or close to it)
     mask = ref_data > NODATA_THRESHOLD
+    print(f"  ✅ 成功載入動態洪水資料的mask與meta_data: {ref_csv}")
     
 
     return meta, mask
@@ -147,23 +155,61 @@ def get_slope(dem_path, output_dir):
 
     return slope_path
 
-def get_manning(input_path, output_dir, ref_meta):
+def load_land_use(input_file):
+    src_path = input_file
+    dst_path = os.path.join(os.path.dirname(input_file), "LU_resampled.tif")
+    #將原本的坐標系統EPSG:32651，轉換成目標座標系統 EPSG:3826
+    dst_crs = "EPSG:3826"
+    with rasterio.open(src_path) as src:
+        transform, width, height = calculate_default_transform(
+            src.crs,
+            dst_crs,
+            src.width,
+            src.height,
+            *src.bounds
+        )
+
+        meta = src.meta.copy()
+        meta.update({
+            "crs": dst_crs,
+            "transform": transform,
+            "width": width,
+            "height": height
+        })
+
+        with rasterio.open(dst_path, "w", **meta) as dst:
+            for band_id in range(1, src.count + 1):
+                reproject(
+                    source=rasterio.band(src, band_id),
+                    destination=rasterio.band(dst, band_id),
+                    src_transform=src.transform,
+                    src_crs=src.crs,
+                    dst_transform=transform,
+                    dst_crs=dst_crs,
+                    resampling=Resampling.nearest
+                )
+
+    return dst_path
+
+
+def get_manning(input_path, output_dir, ref_meta):  
+    # 檢查輸入檔案是否存在
+    if not os.path.exists(input_path):
+        sys.exit(f"Error: 找不到輸入檔案 {input_path}")
+    lu_tif = load_land_use(input_path)
+
     min_x = int(ref_meta["xllcorner"])
     min_y = int(ref_meta["yllcorner"])
     max_x = min_x + int(ref_meta["ncols"]) * int(ref_meta["cellsize"])
     max_y = min_y + int(ref_meta["nrows"]) * int(ref_meta["cellsize"])
     extent = [min_x, min_y, max_x, max_y]
-    
-    # 檢查輸入檔案是否存在
-    if not os.path.exists(input_path):
-        sys.exit(f"Error: 找不到輸入檔案 {input_path}")
 
-    with rasterio.open(input_path) as src:
-        # 讀取第一波段
-        data = src.read(
-            1,
+    with rasterio.open(lu_tif) as src:
+        # 讀取第一波段，並裁剪到指定的範圍
+        window = rasterio.windows.from_bounds(*extent, transform=src.transform)
+        data = src.read(1, window=window)
+        crop_transform = src.window_transform(window)
 
-                        )
         # 讀取地理中繼資料與邊界資訊
         meta = src.meta.copy()
         
@@ -210,6 +256,9 @@ def get_manning(input_path, output_dir, ref_meta):
     manning_n = np.select(condlist, choicelist, default=np.nan)
     
     meta.update(
+        height=data.shape[0],
+        width=data.shape[1],
+        transform=crop_transform,
         dtype=rasterio.float32,
         count=1,
         nodata=np.nan
@@ -230,8 +279,8 @@ def get_manning(input_path, output_dir, ref_meta):
 def main():
 
     #==================靜態資料處理(DEM,Slope,Manning,cluster)==================
-    raw_dir = config.INPUTS_DIR_STATIC
-    LU_file = os.path.join(raw_dir, "51Q_20250101-20251231.tif")
+    dem_dir = config.INPUTS_DIR_DEM
+    LU_file = config.INPUTS_LU_FILE
     output_dir = config.OUTPUT_DIR_STATIC
     os.makedirs(output_dir, exist_ok=True)
     
@@ -241,15 +290,15 @@ def main():
 
     print("\n========= [2]產生靜態資料:DEM,Slope,Manning coefficient =========")
     print("\n[2-1] 產生 DEM 網格")
-    dem_file = get_dem(raw_dir, output_dir, mask_meta)
+    dem_file = get_dem(dem_dir, output_dir, mask_meta)
     print("\n[2-2] 產生 Slope 網格")
-    #slope_file = get_slope(dem_file, output_dir)
+    slope_file = get_slope(dem_file, output_dir)
     print("\n[2-3] 產生 Manning 網格")
     manning_file = get_manning(LU_file, output_dir, mask_meta)
     print("\n[2-4] 產生 Cluster 網格")
-    #cluster_file, cluster_freq_file = cluster_flood()
+    cluster_file, cluster_freq_file = cluster_flood()
    
-    '''
+    
     #對齊
     print("\n========= [3]針對 DEM,Slope,Manning 進行資料對齊處理 =========")
     
@@ -258,12 +307,11 @@ def main():
     manning_file = align_data(manning_file, output_dir, mask_meta, ref_mask)
 
     print("\n========= 完成 =========")
-    '''
+    
 
 
 if __name__ == "__main__":
     main()
-
 
 
 
