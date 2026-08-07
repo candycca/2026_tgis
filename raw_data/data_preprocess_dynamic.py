@@ -56,7 +56,7 @@ def process_asc_file(source_path, target_dir):
 def flood_data_processing():
     print(f"Starting Flood Data Processing...")
     print(f"Source: {config.RAW_FLOOD_DIR}")
-    print(f"Target: {config.OUTPUT_DIR_DYNAMIC}")
+    print(f"Target: {config.OUTPUT_DIR_TRAIN} (train), {config.OUTPUT_DIR_VAL} (val)")
     
     if not os.path.exists(config.RAW_FLOOD_DIR):
         print("ERROR: Raw flood directory does not exist. Check config.py")
@@ -170,10 +170,15 @@ def rain_data_processing():
     # Paths from config
     # Reference metadata from first directory in dynamic inputs
     # ref_dir = os.path.join(config.OUTPUT_DIR, "t1", "flood")
-    ref_parent_dir = sorted([f for f in os.listdir(config.INPUTS_DIR_DYNAMIC)])[0]
-    ref_dir = os.path.join( ref_parent_dir, "flood")  # Use first available flood folder for metadata
-    metadata_path = os.path.join(ref_dir, "metadata.txt")
-    
+    if len(os.listdir(config.OUTPUT_DIR_TRAIN)) != 0:
+        ref_parent_dir = sorted([f for f in os.listdir(config.OUTPUT_DIR_TRAIN) if f.startswith("t") and os.path.isdir(os.path.join(config.OUTPUT_DIR_TRAIN, f))])[0]
+        ref_dir = os.path.join(config.OUTPUT_DIR_TRAIN,ref_parent_dir, "flood")  # Use first available flood folder for metadata
+        metadata_path = os.path.join(ref_dir, "metadata.txt") 
+    else:
+        ref_parent_dir = sorted([f for f in os.listdir(config.OUTPUT_DIR_VAL) if f.startswith("t") and os.path.isdir(os.path.join(config.OUTPUT_DIR_VAL, f))])[0]
+        ref_dir = os.path.join(config.OUTPUT_DIR_VAL,ref_parent_dir, "flood")  # Use first available flood folder for metadata
+        metadata_path = os.path.join(ref_dir, "metadata.txt")
+   
     # Dynamically find a reference CSV for mask (avoid hardcoding dm1d0000.csv)
     ref_csv = None
     if os.path.exists(ref_dir):
