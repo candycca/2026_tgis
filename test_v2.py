@@ -182,6 +182,7 @@ def run_test(args):
             mask_np = mask.cpu().numpy()
 
             for i in range(b):
+                global_sample_idx += 1
                 save_sample_visualization(pred_m[i], tgt_m[i], mask_np[i], global_sample_idx, vis_dir)
                
 

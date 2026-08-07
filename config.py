@@ -27,7 +27,7 @@ CONFIG = {
     'batch_size': 2,    # 一個batch差不多4.5GB VRAM
     'learning_rate': 1e-4,
     'weight_decay': 1e-5,
-    'num_epochs': 40,
+    'num_epochs': 4,
     'early_stopping_patience': 10,
     'accumulation_steps': 4,  # # 梯度累積（effective_batch = batch_size × accumulation_steps）
    
