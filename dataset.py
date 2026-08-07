@@ -388,7 +388,7 @@ if __name__ == "__main__":
         print(f"✅ 靜態特徵 scaler 已建立:")
         for idx, name in enumerate(static_files_sequences):
             print(f" - {os.path.basename(name)} (範圍: [0, {static_scalers[idx].data_max_[0]:.2f}])")
-'''
+
     if target_scaler is not None:
         print(f"✅ 目標值 scaler 已建立 (範圍: [0, {target_scaler.data_max_[0]:.2f}])")
     
@@ -448,8 +448,8 @@ if __name__ == "__main__":
             import traceback
             traceback.print_exc()
             sys.exit(1)
-    
-    # 4. 測試驗證模式 (不加擾動)
+
+    # 7. 測試驗證模式 (不加擾動)
     print("\n[7] 建立驗證 Dataset (mode='val')...")
     val_config = CONFIG.copy()
     val_config['mode'] = 'val'
@@ -463,8 +463,8 @@ if __name__ == "__main__":
     print(f"✅ 驗證模式輸入維度: {input_val.shape}")
     print(f"   - 降雨範圍: [{input_val.min():.2f}, {input_val.max():.2f}]")
     
-    # 5. 比較訓練/驗證模式的差異
-    print("\n[5] 比較訓練/驗證模式 (未來 3 小時部分)...")
+    # 8. 比較訓練/驗證模式的差異
+    print("\n[8] 比較訓練/驗證模式 (未來 3 小時部分)...")
     train_future = input_data[6:9]  # 訓練模式的未來預報
     val_future = input_val[6:9]     # 驗證模式的未來預報
     
@@ -475,8 +475,8 @@ if __name__ == "__main__":
     else:
         print(f"   ⚠️  差異很小，擾動可能未生效")
     
-    # 6. 測試 DataLoader
-    print("\n[6] 測試 DataLoader...")
+    # 9. 測試 DataLoader
+    print("\n[9] 測試 DataLoader...")
     from torch.utils.data import DataLoader
     
     train_loader = DataLoader(
@@ -498,7 +498,7 @@ if __name__ == "__main__":
     print("="*60)
     
     # 7. 視覺化測試
-    print("\n[7] 視覺化第一筆資料...")
+    print("\n[10] 視覺化第一筆資料...")
     
     # 建立視覺化資料夾
     vis_dir = 'visualizations/dataset_test'
@@ -814,4 +814,3 @@ if __name__ == "__main__":
     plt.savefig(fig_path, dpi=150, bbox_inches='tight')
     print(f"   ✅ 儲存: {fig_path}")
     plt.close()
-'''

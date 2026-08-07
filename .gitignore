@@ -21,6 +21,9 @@ raw_data/static/
 raw_data/dynamic/
 checkpoints/
 
+visualizations/test
+visualizations/validation
+
 note.txt
 data_cleaning.py
 test.py
