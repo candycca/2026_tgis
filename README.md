@@ -47,7 +47,7 @@ pip install -r requirements.txt
 
 事件編號的對照關係（資料夾 `20`→`t3`、`t3`→`2005_海棠`）以及**訓練／驗證切分**都定義在 [raw_data/config.py](raw_data/config.py) 的 `FLOOD_FOLDER_MAPPING`、`ID_TO_NAME_MAPPING`、`train_test_split`
 
-#### 步驟 1：動態資料前處理
+### 步驟 1：動態資料前處理
 
 ```bash
 cd [專案所在路徑]
