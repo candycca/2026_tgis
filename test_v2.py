@@ -4,8 +4,7 @@
 
 用法：
     python test.py
-    python test.py --test_dir test_data --checkpoint checkpoints/best_model.pth
-    python test.py --test_dir val_data  --output_dir visualizations/val_check
+    python test.py --test_dir val_data  --checkpoint checkpoints/best_model.pth --output_dir visualizations/val_check
 """
 import os
 import argparse
