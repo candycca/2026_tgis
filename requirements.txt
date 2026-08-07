@@ -10,5 +10,4 @@ rasterio==1.4.4
 pyproj==3.7.1
 tifffile==2025.2.18
 whitebox==2.3.6
-GDAL==3.12.4
 matplotlib==3.10.0

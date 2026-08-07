@@ -1,13 +1,13 @@
 import glob
 import os
 import sys
-from osgeo import gdal
 import config
 import numpy as np
 import pandas as pd
 import whitebox
 import rasterio
 from rasterio.enums import Resampling
+from rasterio.transform import from_origin
 from cluster_flood import cluster_flood
 from rasterio.warp import calculate_default_transform, reproject
 
@@ -72,31 +72,60 @@ def load_ref_data():
     return meta, mask
 
 def align_data(input_file, output_dir, ref_meta, ref_mask):
+    output_file = os.path.join(output_dir, f"{os.path.basename(input_file)}")
 
     try:
         with rasterio.open(input_file) as src:
             meta = src.meta.copy()
             no_data = src.nodata if src.nodata is not None else np.nan
+            src_crs = src.crs if src.crs is not None else "EPSG:3826"
             ref_rows, ref_cols = int(ref_meta['nrows']), int(ref_meta['ncols'])
-            if src.height != ref_rows or src.width != ref_cols:
-                print(f"  ⚠️  輸入檔案 {input_file} 的尺寸與基準檔案不一致，將進行重採樣。")
-                input_data = src.read(
-                    1,
-                    out_shape=(ref_rows, ref_cols),
+            ref_cellsize = float(ref_meta['cellsize'])
+            ref_xll = float(ref_meta['xllcorner'])
+            ref_yll = float(ref_meta['yllcorner'])
+            ref_ymax = ref_yll + ref_rows * ref_cellsize
+            ref_transform = from_origin(ref_xll, ref_ymax, ref_cellsize, ref_cellsize)
+            ref_crs = "EPSG:3826"
+
+            same_shape = src.height == ref_rows and src.width == ref_cols
+            same_transform = src.transform.almost_equals(ref_transform)
+            same_crs = src_crs == ref_crs
+
+            if not same_shape or not same_transform or not same_crs:
+                print(f"  ⚠️  輸入檔案 {input_file} 與基準網格不一致，將進行重採樣。")
+                input_data = np.full((ref_rows, ref_cols), no_data, dtype=np.float32)
+                reproject(
+                    source=rasterio.band(src, 1),
+                    destination=input_data,
+                    src_transform=src.transform,
+                    src_crs=src_crs,
+                    src_nodata=src.nodata,
+                    dst_transform=ref_transform,
+                    dst_crs=ref_crs,
+                    dst_nodata=no_data,
                     resampling=Resampling.nearest
-                ).astype(np.float32)
+                )
                 print(f"  重採樣後矩陣大小: {input_data.shape[1]} x {input_data.shape[0]}")
+                print(f"  重採樣後解析度: {ref_cellsize} x {ref_cellsize}")
             else:
                 input_data = src.read(1).astype(np.float32)
 
             # Mask: > -999 為有效資料 (NODATA_value = -999.999)
             input_data[~ref_mask] = no_data
 
-            output_file = os.path.join(output_dir, f"{os.path.basename(input_file)}")
-            meta.update(nodata=no_data, dtype=rasterio.float32)
+            meta.update(
+                driver="GTiff",
+                height=ref_rows,
+                width=ref_cols,
+                transform=ref_transform,
+                crs=ref_crs,
+                nodata=no_data,
+                dtype=rasterio.float32,
+                count=1
+            )
 
-            with rasterio.open(output_file, "w", **meta) as dst:
-                dst.write(input_data, 1)
+        with rasterio.open(output_file, "w", **meta) as dst:
+            dst.write(input_data, 1)
         print(f"  ✅ 成功對齊檔案: {os.path.basename(input_file)}")
 
     except Exception as e:
@@ -105,7 +134,7 @@ def align_data(input_file, output_dir, ref_meta, ref_mask):
     return output_file
 
 def get_dem(input_dir, output_dir, ref_meta):
-    input_files = glob.glob(os.path.join(input_dir, "*.grd"))
+    input_files = sorted(glob.glob(os.path.join(input_dir, "*.grd")))
     if not input_files:
         sys.exit("No .grd files found in the input directory.")
         return
@@ -114,24 +143,47 @@ def get_dem(input_dir, output_dir, ref_meta):
     
     # 柵格資料重採樣與鑲嵌
     # 篩選目標區域內的patch，進行鑲嵌合併與重採樣到40m解析度，最後裁剪對其使其左下角的座標對其我們設定檔設定的座標
-    min_x = int(ref_meta["xllcorner"])
-    min_y = int(ref_meta["yllcorner"])
-    max_x = min_x + int(ref_meta["ncols"]) * int(ref_meta["cellsize"])
-    max_y = min_y + int(ref_meta["nrows"]) * int(ref_meta["cellsize"])
-    extent = [min_x, min_y, max_x, max_y]
+    ref_rows = int(ref_meta["nrows"])
+    ref_cols = int(ref_meta["ncols"])
+    cellsize = float(ref_meta["cellsize"])
+    xll = float(ref_meta["xllcorner"])
+    yll = float(ref_meta["yllcorner"])
+    dst_crs = "EPSG:3826"
+    dst_transform = from_origin(xll, yll + ref_rows * cellsize, cellsize, cellsize)
+    dem = np.full((ref_rows, ref_cols), np.nan, dtype=np.float32)
 
-    WarpOptions = gdal.WarpOptions(
-        dstSRS = "EPSG:3826",
-        outputBounds=extent,
-        xRes=40,
-        yRes=40,
-        srcNodata=-999.0,
-        dstNodata= np.nan,
-        resampleAlg= gdal.GRA_Bilinear,
-        format="GTiff",
-        multithread=True,
-    )
-    gdal.Warp(output_tif, input_files, options = WarpOptions)
+    for input_file in input_files:
+        with rasterio.open(input_file) as src:
+            src_crs = src.crs if src.crs is not None else dst_crs
+            src_nodata = src.nodata if src.nodata is not None else -999.0
+            patch = np.full((ref_rows, ref_cols), np.nan, dtype=np.float32)
+            reproject(
+                source=rasterio.band(src, 1),
+                destination=patch,
+                src_transform=src.transform,
+                src_crs=src_crs,
+                src_nodata=src_nodata,
+                dst_transform=dst_transform,
+                dst_crs=dst_crs,
+                dst_nodata=np.nan,
+                resampling=Resampling.bilinear,
+            )
+            valid = np.isfinite(patch)
+            dem[valid] = patch[valid]
+
+    meta = {
+        "driver": "GTiff",
+        "height": ref_rows,
+        "width": ref_cols,
+        "count": 1,
+        "dtype": rasterio.float32,
+        "crs": dst_crs,
+        "transform": dst_transform,
+        "nodata": np.nan,
+    }
+
+    with rasterio.open(output_tif, "w", **meta) as dst:
+        dst.write(dem, 1)
     print(f"  ✅ 成功輸出DEM網格: {output_tif}")
 
 
@@ -312,6 +364,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
-
-
