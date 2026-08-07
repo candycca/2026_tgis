@@ -5,7 +5,12 @@ import os
 # root/
 #   raw_data/
 #       (scripts)
-#       dynamic/
+#       dynamic/ 
+#            typhoon_hourly_rain_up_to_2023_OK.xlsx
+#            CWA_rain_targets_20251126_2323.csv
+#            raw_flood_data/
+#               20/
+#               21/ 
 #       static/
 #
 #   dataset/ (output)
@@ -17,7 +22,9 @@ INPUTS_DIR_DYNAMIC = os.path.join(SCRIPT_DIR, 'dynamic')
 OUTPUT_DIR_TRAIN = os.path.join(PROJECT_ROOT, 'dataset', 'train_data')
 OUTPUT_DIR_VAL = os.path.join(PROJECT_ROOT, 'dataset', 'val_data')
 
-INPUTS_DIR_STATIC = os.path.join(SCRIPT_DIR, 'static')
+
+INPUTS_DIR_DEM = os.path.join(SCRIPT_DIR, 'static', 'yl_dem') #dem所在的目錄
+INPUTS_LU_FILE = os.path.join(SCRIPT_DIR, 'static', 'raw_LU.tif') #LU檔案路徑
 OUTPUT_DIR_STATIC = os.path.join(PROJECT_ROOT, 'dataset', 'static_data')
 
 DATA_VIS_DIR = os.path.join(PROJECT_ROOT, 'visualizations', 'dataset_test')
