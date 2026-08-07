@@ -17,6 +17,7 @@ env/
 
 # 資料與產出（體積大、可由腳本重新產生，不進版控）
 dataset/
+dataset_v1/
 raw_data/static/
 raw_data/dynamic/
 checkpoints/

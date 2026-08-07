@@ -20,7 +20,7 @@ OUTPUT_DIR_VAL = os.path.join(PROJECT_ROOT, 'dataset', 'val_data')
 INPUTS_DIR_STATIC = os.path.join(SCRIPT_DIR, 'static')
 OUTPUT_DIR_STATIC = os.path.join(PROJECT_ROOT, 'dataset', 'static_data')
 
-DATA_VIS_DIR = os.path.join(PROJECT_ROOT, 'visualizations', 'data')
+DATA_VIS_DIR = os.path.join(PROJECT_ROOT, 'visualizations', 'dataset_test')
 
 # Raw Flood Data Path - User should configure this if it changes
 RAW_FLOOD_DIR = os.path.join(INPUTS_DIR_DYNAMIC, 'raw_flood_data')
@@ -60,3 +60,15 @@ train_test_split = {
 
 # Reverse mapping for Rain processing (Name -> tX)
 NAME_TO_ID_MAPPING = {v: k for k, v in ID_TO_NAME_MAPPING.items()}
+# 自動建立存檔目錄
+if not os.path.exists(OUTPUT_DIR_TRAIN):
+    os.makedirs(OUTPUT_DIR_TRAIN)
+    
+if not os.path.exists(OUTPUT_DIR_VAL):
+    os.makedirs(OUTPUT_DIR_VAL)
+
+if not os.path.exists(OUTPUT_DIR_STATIC):
+    os.makedirs(OUTPUT_DIR_STATIC)
+
+if not os.path.exists(DATA_VIS_DIR):
+    os.makedirs(DATA_VIS_DIR)
