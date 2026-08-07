@@ -1,12 +1,5 @@
 # Python 3.10
-#
-# Install the native GIS dependencies first with conda-forge:
-#   conda install -n flood -c conda-forge gdal rasterio pyproj
-#
-# PyTorch CUDA 12.1 wheels are hosted on the PyTorch package index.
---extra-index-url https://download.pytorch.org/whl/cu121
-
-torch==2.3.1+cu121
+torch==2.3.1
 numpy==1.26.4
 pandas==2.2.3
 scipy==1.15.3
@@ -15,7 +8,7 @@ openpyxl==3.1.5
 tifffile==2025.2.18
 whitebox==2.3.6
 matplotlib==3.10.0
+rasterio==1.4.4
+pyproj==3.7.1
 
-# GDAL, rasterio, and pyproj are intentionally managed by conda-forge.
-# Installing them with pip on Windows may require native build tools or
-# introduce incompatible GDAL/GEOS DLLs.
+
