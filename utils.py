@@ -119,12 +119,15 @@ def find_max_data(root_dir):
         # 找到各個事件的rain_max.csv 和 dm1maxd0.csv檔案
         
         rain_max_file = glob.glob(os.path.join(rain_dir, 'rain_max.csv'))
-        if rain_max_file is None or len(rain_max_file) == 0:
-            #生成rain_max.csv
+        if not rain_max_file:
+            #生成rain_max.csv，並重新掃描讓本輪就能納入（否則首次執行會回傳空 list）
             generate_rain_max(t_folder)
-            continue
+            rain_max_file = glob.glob(os.path.join(rain_dir, 'rain_max.csv'))
+            if not rain_max_file:
+                print(f"  [skip] {t_folder} — 無法生成 rain_max.csv")
+                continue
         flood_max_file = glob.glob(os.path.join(flood_dir, 'dm1maxd0.csv'))
-        if rain_max_file and flood_max_file:
+        if flood_max_file:
             all_max_files_sequences.append((rain_max_file, flood_max_file))
 
     print(f"找到 {len(all_max_files_sequences)} 組有效最大值檔案。")
