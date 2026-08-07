@@ -30,6 +30,7 @@ pip install -r requirements.txt
 
 ### 2.1. 下載資料集
 資料集：**[下載](https://drive.google.com/drive/folders/1-PKRZJ9D_od5s7HH117SC1DAwFpjrOoM)**
+
 安裝完後請將資料集(dataset)按照檔案架構放入專案中即可 
 ### 2.2. 自行製作資料集
 #### 步驟0 : 下載原始檔
@@ -179,7 +180,9 @@ data_preprocess/
 
 ## 4. 資料流與模型
 
-### 一組訓練樣本怎麼構成
+
+
+### 4.1 一組訓練樣本怎麼構成
 
 `find_typhoon_data()` 以每個時刻 t 為中心，掃出**同時滿足**下列條件的序列（缺一幀就跳過）：
 
@@ -196,7 +199,7 @@ data_preprocess/
 
 - `mask` 標記有效格（原始值 > −999），損失與指標只在有效格上計算。
 
-### 模型架構 HydroNetDualBranch
+### 4.2 模型架構 HydroNetDualBranch
 
 ![模型架構](src/model.png)
 
@@ -207,7 +210,7 @@ data_preprocess/
 
 
 
-### 損失函數
+### 4.3 損失函數
 #### `flood_diff_loss`（加權 MSE )
 **強度權重：**
 
