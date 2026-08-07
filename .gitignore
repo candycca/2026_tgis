@@ -1,0 +1,27 @@
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.ipynb_checkpoints/
+
+# 虛擬環境
+venv/
+.venv/
+env/
+
+# IDE
+.vscode/
+
+# 資料與產出（體積大、可由腳本重新產生，不進版控）
+dataset/
+raw_data/static/
+raw_data/dynamic/
+checkpoints/
+
+note.txt
+data_cleaning.py
+test.py
+
