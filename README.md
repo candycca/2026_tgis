@@ -29,7 +29,7 @@ pip install -r requirements.txt
 使用者可以使用我們製作的資料集也可以自行製作資料集
 
 ### 2.1. 下載資料集
-資料集：**[下載](https://drive.google.com/drive/folders/1-PKRZJ9D_od5s7HH117SC1DAwFpjrOoM)**
+資料集：**[下載](https://drive.google.com/drive/folders/1-PKRZJ9D_od5s7HH117SC1DAwFpjrOoM?usp=share_link)**
 
 安裝完後請將資料集(dataset)按照檔案架構放入專案中即可 
 ### 2.2. 自行製作資料集
